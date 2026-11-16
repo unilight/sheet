@@ -14,6 +14,7 @@ import os
 import sys
 
 import numpy as np
+from tqdm import tqdm
 
 # The following function(s) is(are) the same as in sheet.utils.utils
 # copied here for installation-free data preparation
@@ -113,7 +114,7 @@ def main():
     # db,con,file,con_description,filename_deg,filename_ref,source,lang,votes,mos,noi,col,dis,loud,noi_std,col_std,dis_std,loud_std,mos_std,filepath_deg,filepath_ref,filter,timeclipping,wbgn,p50mnru,bgn,clipping,arb_filter,asl_in,asl_out,codec1,codec2,codec3,plcMode1,plcMode2,plcMode3,wbgn_snr,bgn_snr,tc_fer,tc_nburst,cl_th,bp_low,bp_high,p50_q,bMode1,bMode2,bMode3,FER1,FER2,FER3,asl_in_level,asl_out_level
     logging.info("Preparing metadata.")
     metadata = []
-    for line in filelist:
+    for line in tqdm(filelist, desc="Preparing metadata"):
         if len(line) == 0:
             continue
         system_id = line["con"]
@@ -187,7 +188,8 @@ def main():
     if args.avg_score_only:
         fieldnames.append("avg_score")
     else:
-        fieldnames.append("score", "listener_id")
+        fieldnames.append("score")
+        fieldnames.append("listener_id")
     if args.domain_idx is not None:
         fieldnames.append("domain_idx")
     with open(args.out, "w", newline="") as csvfile:
