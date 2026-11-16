@@ -7,6 +7,7 @@
 """Data preparation for BRSPEECHMOS."""
 
 import argparse
+import json
 import csv
 import logging
 import os
@@ -17,8 +18,8 @@ from tqdm import tqdm
 
 # The following function(s) is(are) the same as in sheet.utils.utils
 # copied here for installation-free data preparation
-def read_csv(path, dict_reader=False, lazy=False):
-    with open(path, newline="") as csvfile:
+def read_csv(path, dict_reader=False, lazy=False, encoding="utf-8"):
+    with open(path, newline="", encoding=encoding) as csvfile:
         if dict_reader:
             reader = csv.DictReader(csvfile)
             fieldnames = reader.fieldnames
@@ -85,6 +86,7 @@ def main():
         type=int,
         help=("Random seed. This is used to get consistent random sampling results."),
     )
+    parser.add_argument("--ratings-path", help="Raw individual-rating source; defaults to the corpus file.")
     args = parser.parse_args()
 
     # set logger
@@ -102,6 +104,10 @@ def main():
         os.makedirs(args.target_wavdir, exist_ok=True)
         if args.resample_backend == "librosa":
             import librosa
+
+    ratings_path = args.ratings_path or os.path.join(args.wavdir, "mos_scores_evaluations.json")
+    with open(ratings_path) as rating_file:
+        ratings = json.load(rating_file)["audio"]
 
     # read csv
     logging.info("Reading original csv file.")
@@ -146,9 +152,14 @@ def main():
                 )
             complete_wav_path = resampled_wav_path
 
+        raw_ratings = [float(value["score"]) for value in ratings[sample_id].values()]
+        if not raw_ratings or any(value not in (1, 2, 3, 4, 5) for value in raw_ratings):
+            raise ValueError(f"Missing or invalid individual ratings for {sample_id}")
+
         item = {
             "wav_path": complete_wav_path,
             "score": score,
+            "raw_ratings": json.dumps(raw_ratings),
             "system_id": system_id,
             "sample_id": sample_id,
         }
@@ -158,7 +169,7 @@ def main():
 
     # write csv
     logging.info("Writing output csv file.")
-    fieldnames = ["wav_path", "system_id", "sample_id", "score"]
+    fieldnames = ["wav_path", "system_id", "sample_id", "score", "raw_ratings"]
     with open(args.out, "w", newline="") as csvfile:
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()
