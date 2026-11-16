@@ -20,6 +20,7 @@ conf=conf/ssl-mos-wavlm_large.yaml
 # db_root=/data/group1/z44476r/Corpora/urgent2024_mos  # change this to your dataset folder
 db_root=./downloads
 target_sampling_rate=16000
+individual_ratings=false  # true: expand raw ratings and generate pseudo listener IDs
 
 # training related setting
 tag=""     # tag for directory to save model
@@ -43,20 +44,27 @@ set -euo pipefail
 if [ ${stage} -le -1 ] && [ ${stop_stage} -ge -1 ]; then
     echo "stage -1: Data and Pretrained Model Download"
 
-    local/data_download.sh ${db_root}
+    local/data_download.sh "${db_root}"
 fi
 
 mkdir -p "data"
 if [ ${stage} -le 0 ] && [ ${stop_stage} -ge 0 ]; then
     echo "stage 0: Data preparation"
 
+    rating_options=()
+    if [ "${individual_ratings}" = true ]; then
+        rating_options+=(--individual-ratings)
+    fi
+
     # parse original csv file to an unified format
     local/data_prep.py \
+        "${rating_options[@]}" \
         --original-path "${db_root}/metadata.csv" \
         --wavdir "${db_root}" --out "data/urgent2024_mos_train.csv" \
         --setname "train" --seed "${seed}" \
         --resample --target-sampling-rate "${target_sampling_rate}" --target-wavdir "${db_root}/wavs_${target_sampling_rate}" 
     local/data_prep.py \
+        "${rating_options[@]}" \
         --original-path "${db_root}/metadata.csv" \
         --wavdir "${db_root}" --out "data/urgent2024_mos_dev.csv" \
         --setname "dev" --seed "${seed}" \

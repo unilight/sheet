@@ -7,6 +7,7 @@
 """Data preparation for the URGENT2024-MOS corpus."""
 
 import argparse
+import json
 import csv
 import logging
 import os
@@ -84,6 +85,11 @@ def main():
         type=str,
         help=("directory of the resampled waveform files."),
     )
+    parser.add_argument(
+        "--individual-ratings",
+        action="store_true",
+        help="Write one row per raw rating with an utterance-local pseudo listener ID.",
+    )
     args = parser.parse_args()
 
     # set logger
@@ -92,6 +98,8 @@ def main():
         stream=sys.stdout,
         format="%(asctime)s (%(module)s:%(lineno)d) %(levelname)s: %(message)s",
     )
+
+    random.seed(args.seed)
 
     # make resampled dir
     if args.resample:
@@ -137,6 +145,8 @@ def main():
             "system_id": system_id,
             "sample_id": sample_id,
         }
+        if line.get("raw_ratings"):
+            item["raw_ratings"] = line["raw_ratings"]
         metadata.append(item)
 
     # shuffle and split
@@ -149,9 +159,28 @@ def main():
 
     metadata.sort(key=lambda x: x["wav_path"])
 
+    if args.individual_ratings:
+        rating_metadata = []
+        for item in metadata:
+            if not item.get("raw_ratings"):
+                raise ValueError(f"Missing raw_ratings for {item['sample_id']}")
+            ratings = json.loads(item["raw_ratings"])
+            if not isinstance(ratings, list) or not ratings:
+                raise ValueError(f"raw_ratings must be a nonempty list: {item['sample_id']}")
+            for index, rating in enumerate(ratings, start=1):
+                if isinstance(rating, bool) or not isinstance(rating, (int, float)) or rating not in (1, 2, 3, 4, 5):
+                    raise ValueError(f"Invalid categorical rating {rating!r}: {item['sample_id']}")
+                # Do not repeat raw_ratings: the individual score rows are the targets.
+                row = {key: value for key, value in item.items() if key != "raw_ratings"}
+                row["score"] = int(rating)
+                row["listener_id"] = f"{item['sample_id']}_listener{index}"
+                rating_metadata.append(row)
+        metadata = rating_metadata
+
     # write csv
     logging.info("Writing output csv file.")
     fieldnames = ["wav_path", "system_id", "sample_id", "score"]
+    fieldnames.append("listener_id" if args.individual_ratings else "raw_ratings")
     with open(args.out, "w", newline="") as csvfile:
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
         writer.writeheader()

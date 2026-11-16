@@ -9,6 +9,7 @@ import soundfile as sf
 import os
 from tqdm import tqdm
 import csv
+import json
 
 dataset = load_dataset("urgent-challenge/urgent2024_mos")
 metadata = []
@@ -16,20 +17,23 @@ metadata = []
 os.makedirs("wavs", exist_ok=True)
 
 for line in tqdm(dataset["test"]):
-    wav_path = os.path.join("wavs", line["id"] + ".wav")
-    if not os.path.exists(wav_path):
-        if len(line["audio"]["array"].shape) > 1:
-            print(line["audio"]["array"].shape)
-            exit()
-        sf.write(
-            wav_path, line["audio"]["array"], line["audio"]["sampling_rate"]
-        )
-
     sample_id = line["id"]
+    wav_path = os.path.join("wavs", sample_id + ".wav")
+    audio = line["audio"]
+    if not os.path.exists(wav_path):
+        waveform = audio["array"]
+        if waveform.ndim > 1:
+            raise ValueError(
+                f"Expected mono audio for sample {sample_id}, "
+                f"got waveform shape {waveform.shape}"
+            )
+        sf.write(wav_path, waveform, audio["sampling_rate"])
+
     system_id = sample_id
     score = float(line["mos"])
-    raw_ratings = line["raw_ratings"]
-    fs = line["audio"]["sampling_rate"]
+    # Serialize explicitly so preparation can reliably recover every rating.
+    raw_ratings = json.dumps([float(rating) for rating in line["raw_ratings"]])
+    fs = audio["sampling_rate"]
 
 
     assert os.path.isfile(wav_path), f"{wav_path} does not exist."
