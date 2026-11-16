@@ -16,6 +16,7 @@ import sys
 
 import numpy as np
 import soundfile as sf
+from tqdm import tqdm
 
 # The following function(s) is(are) the same as in sheet.utils.utils
 # copied here for installation-free data preparation
@@ -118,7 +119,7 @@ def main():
     # VoiceMOS2023Track2-B01-SF1-CDF1-30001,2.857142857142857
     logging.info("Preparing metadata.")
     metadata = []
-    for line in filelist:
+    for line in tqdm(filelist, desc="Preparing metadata"):
         if len(line) == 0:
             continue
         sample_id = line[0]

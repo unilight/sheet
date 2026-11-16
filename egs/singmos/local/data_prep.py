@@ -14,6 +14,7 @@ import os
 import sys
 
 import numpy as np
+from tqdm import tqdm
 
 # The following function(s) is(are) the same as in sheet.utils.utils
 # copied here for installation-free data preparation
@@ -86,7 +87,7 @@ def main():
     logging.info("Preparing metadata.")
     metadata = []
     listener_idxs, count = {}, 0
-    for line in filelist:
+    for line in tqdm(filelist, desc="Preparing metadata"):
         if len(line) == 0:
             continue
         sample_id = line[0]

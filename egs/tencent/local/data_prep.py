@@ -14,6 +14,7 @@ import random
 import sys
 
 from sheet.utils import read_csv
+from tqdm import tqdm
 
 
 def main():
@@ -62,6 +63,8 @@ def main():
     )
     args = parser.parse_args()
 
+    random.seed(args.seed)
+
     # set logger
     logging.basicConfig(
         level=logging.INFO,
@@ -78,7 +81,7 @@ def main():
         # prepare. each line looks like this:
         # deg_wav,mos
         current_metadata = []
-        for line in filelist:
+        for line in tqdm(filelist, desc="Preparing metadata"):
             if len(line) == 0:
                 continue
             wav_path = line["deg_wav"].replace("./", "")

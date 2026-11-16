@@ -15,6 +15,7 @@ import os
 import sys
 
 import numpy as np
+from tqdm import tqdm
 
 
 # The following function(s) is(are) the same as in sheet.utils.utils
@@ -86,7 +87,7 @@ def main():
     # sys01tts-0000000.wav,2,5,5,5,5,5,5,...
     logging.info("Preparing metadata.")
     metadata = []
-    for line in filelist:
+    for line in tqdm(filelist, desc="Preparing metadata"):
         if len(line) == 0:
             continue
         sample_id = line["id"].replace(".wav", "")

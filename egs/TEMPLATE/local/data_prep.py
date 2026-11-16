@@ -13,6 +13,7 @@ import os
 import sys
 
 from sheet.utils import read_csv
+from tqdm import tqdm
 
 
 def main():
@@ -57,7 +58,7 @@ def main():
     logging.info("Preparing metadata.")
     metadata = []
     listener_idxs, count = {}, 0
-    for line in filelist:
+    for line in tqdm(filelist, desc="Preparing metadata"):
         if len(line) == 0:
             continue
         system_id = line[0]

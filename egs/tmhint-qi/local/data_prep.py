@@ -16,6 +16,7 @@ import random
 import sys
 
 import numpy as np
+from tqdm import tqdm
 
 # The following function(s) is(are) the same as in sheet.utils.utils
 # copied here for installation-free data preparation
@@ -143,7 +144,7 @@ def main():
     # idx,method,uttr,snr,noise,quality_score,intelligibility_score,file_name
     logging.info("Preparing metadata.")
     metadata = []
-    for line in filelist:
+    for line in tqdm(filelist, desc="Preparing metadata"):
         if len(line) == 0:
             continue
         method = line["method"]

@@ -12,6 +12,7 @@ import logging
 import sys
 
 from sheet.utils import read_csv
+from tqdm import tqdm
 
 
 def main():
@@ -45,7 +46,7 @@ def main():
     count = 0
     for original_path in args.original_paths:
         filelist, _ = read_csv(original_path, dict_reader=True)
-        for line in filelist:
+        for line in tqdm(filelist, desc="Preparing metadata"):
             if len(line) == 0:
                 continue
             line["domain_idx"] = count

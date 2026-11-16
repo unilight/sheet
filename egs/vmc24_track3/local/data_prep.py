@@ -18,6 +18,7 @@ import os
 import sys
 
 import numpy as np
+from tqdm import tqdm
 
 
 # The following function(s) is(are) the same as in sheet.utils.utils
@@ -82,7 +83,7 @@ def main():
     # format: systems,SIG,BAK,OVR
     logging.info("Preparing data.")
     metadata = []
-    for line in data:
+    for line in tqdm(data, desc="Preparing metadata"):
         if len(line) == 0:
             continue
         sample_id = line["systems"]
